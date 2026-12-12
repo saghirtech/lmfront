@@ -54,13 +54,13 @@ export const authApi = createApi({
 
 
 
-        // // Load User API
-        // loadUser: builder.query({
-        //     query: () => ({
-        //         url: "profile",
-        //         method: "GET",
-        //     }),
-        // }),
+        // Load User API
+        loadUser: builder.query({
+            query: () => ({
+                url: "profile",
+                method: "GET",
+            }),
+        }),
 
     }),
 });
@@ -69,5 +69,5 @@ export const {
     useRegisterUserMutation,
     useLoginUserMutation,
     // useLogoutUserMutation,
-    // useLoadUserQuery,
+    useLoadUserQuery,
 } = authApi;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useLoginUserMutation, useRegisterUserMutation } from '../featured/api/authApi';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 
 const Auth = () => {
     const [islogin, setislogin] = useState(true);
@@ -22,6 +23,9 @@ const Auth = () => {
 
     const [loginUser, { data: loginData, error: logingError, isLoading: logingIsLoading, isSuccess: loginIsSuccess }] =
         useLoginUserMutation();
+
+    const navigate = useNavigate();
+
 
     const changeHandler = (e, type) => {
         const { name, value } = e.target;
@@ -85,6 +89,7 @@ const Auth = () => {
 
         if (loginIsSuccess && loginData) {
             toast.success(loginData.message || "Login successfully");
+
         }
     }, [
         registerSuccess,
@@ -96,7 +101,7 @@ const Auth = () => {
     ]);
 
     return (
-        <div className='bg-gray-600 flex justify-center items-center h-screen'>
+        <div className=' flex justify-center items-center h-screen'>
             <div className='form-container'>
                 <div className='pb-6'>
                     <button
