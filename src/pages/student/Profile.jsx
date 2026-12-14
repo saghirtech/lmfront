@@ -1,233 +1,207 @@
-import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
-import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import Course from './Course';
-import { useLoadUserQuery } from '@/featured/api/authApi';
 
-const enrolledCourses = [1, 2, 3];
+import { useEffect, useState } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+    Dialog, DialogContent, DialogHeader,
+    DialogTitle, DialogDescription, DialogFooter,
+    DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Loader2, UserRound, ShieldCheck, BookOpen, Camera } from "lucide-react";
+import { toast } from "sonner";
+import Course from "./Course";
+import { useLoadUserQuery, useUpdateUserMutation } from "@/featured/api/authApi";
 
 const Profile = () => {
-    const { data, isLoading, isError } = useLoadUserQuery();
-    const [user, setUser] = useState(null);
+    const { data, isLoading } = useLoadUserQuery();
+    const [updateUser, { isLoading: isUpdating }] = useUpdateUserMutation();
+
+    const user = data?.user;
+    const courses = user?.enrolledCourses || [];
+
+    const [name, setName] = useState("");
+    const [photo, setPhoto] = useState(null);
+    const [open, setOpen] = useState(false);
 
     useEffect(() => {
-        const fetchedUser = data?.user ?? data;
-        if (fetchedUser) {
-            setUser(fetchedUser);
+        if (user) setName(user.name || "");
+    }, [user]);
+
+    const handleSaveChanges = async (e) => {
+        e.preventDefault();
+
+        const formData = new FormData();
+        if (name.trim()) formData.append("name", name.trim());
+        if (photo) formData.append("profilePhoto", photo);
+
+        try {
+            const res = await updateUser(formData).unwrap();
+            setPhoto(null);
+            setOpen(false);
+            toast.success(res?.message || "Profile updated successfully");
+        } catch (error) {
+            toast.error(error?.data?.message || "Failed to update profile");
+            console.error(error);
         }
-    }, [data]);
-
-    const handleProfileUpdate = async (updatedData) => {
-        // Replace with your real mutation / fetch / axios call using FormData
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-
-        setUser((prev) => ({
-            ...prev,
-            name: updatedData.name,
-            email: updatedData.email ?? prev.email,
-            avatar: updatedData.avatar || prev.avatar,
-        }));
     };
 
     if (isLoading) {
         return (
-            <div className="my-24 max-w-4xl mx-auto px-8 flex items-center gap-2">
-                <Loader2 className="h-5 w-5 animate-spin" />
-                <span>Loading profile...</span>
+            <div className="min-h-screen flex justify-center items-center">
+                <Loader2 className="animate-spin h-8 w-8" />
             </div>
         );
     }
-
-    if (isError || !user) {
-        return (
-            <div className="my-24 max-w-4xl mx-auto px-8">
-                <p className="text-sm text-gray-500">Unable to load profile data.</p>
-            </div>
-        );
-    }
-
-    const initials = (user.name || 'MS')
-        .split(' ')
-        .map((part) => part[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase();
 
     return (
-        <div className="my-24 max-w-4xl mx-auto px-8">
-            <h1 className="font-bold text-2xl text-center md:text-left">Profile</h1>
+        <main className="min-h-screen px-4 sm:px-6 pt-24 pb-10">
+            <div className="max-w-5xl mx-auto">
 
-            <div className="flex flex-col md:flex-row items-center md:items-start gap-8 my-5">
-                <div className="flex flex-col items-center">
-                    <Avatar className="h-24 w-24 md:h-32 md:w-32">
-                        <AvatarImage src={user.avatar || ''} alt={user.name || 'User'} />
-                        <AvatarFallback>{initials}</AvatarFallback>
-                        <AvatarBadge className="bg-green-600 dark:bg-green-800" />
-                    </Avatar>
-                </div>
+                {/* Profile Card */}
+                <section className="bg-white dark:bg-gray-900 border dark:border-gray-800 rounded-2xl p-5 sm:p-8 shadow-sm">
+                    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-7">
 
-                <div>
-                    <div className="mb-2">
-                        <h2 className="font-semibold text-gray-900 dark:text-gray-100">
-                            Name:
-                            <span className="font-normal text-gray-700 dark:text-gray-300 ml-2">
-                                {user.name}
-                            </span>
+                        <Avatar className="h-24 w-24 sm:h-32 sm:w-32 border-4 border-gray-100 dark:border-gray-700">
+                            <AvatarImage src={user?.photoUrl} alt={user?.name || "User"} />
+                            <AvatarFallback className="text-2xl">
+                                {user?.name?.charAt(0)?.toUpperCase() || "U"}
+                            </AvatarFallback>
+                        </Avatar>
+
+                        <div className="flex-1 min-w-0 text-center sm:text-left w-full">
+                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+                                My Profile
+                            </h1>
+
+                            <div className="mt-5 space-y-4">
+                                <div className="flex items-center justify-center sm:justify-start gap-3">
+                                    <UserRound className="h-5 w-5 text-blue-500 shrink-0" />
+                                    <div className="text-left min-w-0">
+                                        <p className="text-xs text-gray-500">Full Name</p>
+                                        <p className="font-medium wrap-break-word">
+                                            {user?.name}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center justify-center sm:justify-start gap-3">
+                                    <ShieldCheck className="h-5 w-5 text-blue-500 shrink-0" />
+                                    <div className="text-left">
+                                        <p className="text-xs text-gray-500">Role</p>
+                                        <p className="font-medium capitalize">
+                                            {user?.role}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Edit Dialog */}
+                            <Dialog open={open} onOpenChange={setOpen}>
+                                <DialogTrigger asChild>
+                                    <Button className="mt-6 w-full sm:w-auto">
+                                        Edit Profile
+                                    </Button>
+                                </DialogTrigger>
+
+                                <DialogContent className="w-[calc(100%-20px)] sm:max-w-md rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto">
+                                    <DialogHeader>
+                                        <DialogTitle className="text-xl">
+                                            Edit Profile
+                                        </DialogTitle>
+                                        <DialogDescription>
+                                            Update your profile information.
+                                        </DialogDescription>
+                                    </DialogHeader>
+
+                                    <form onSubmit={handleSaveChanges}>
+                                        <div className="space-y-5 py-5">
+
+                                            <div className="space-y-2">
+                                                <Label htmlFor="name">Full Name</Label>
+                                                <Input
+                                                    id="name"
+                                                    value={name}
+                                                    onChange={(e) => setName(e.target.value)}
+                                                    placeholder="Enter your name"
+                                                    className="h-11"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                <Label htmlFor="photo">Profile Photo</Label>
+                                                <div className="flex items-center gap-2">
+                                                    <Input
+                                                        id="photo"
+                                                        type="file"
+                                                        accept="image/*"
+                                                        onChange={(e) => setPhoto(e.target.files?.[0] || null)}
+                                                        className="h-11 min-w-0"
+                                                    />
+                                                    <Camera className="h-5 w-5 text-gray-400 shrink-0" />
+                                                </div>
+                                                {photo && (
+                                                    <p className="text-xs text-green-600 break-all">
+                                                        {photo.name}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                        </div>
+
+                                        <DialogFooter>
+                                            <Button
+                                                type="submit"
+                                                disabled={isUpdating}
+                                                className="w-full h-11"
+                                            >
+                                                {isUpdating ? (
+                                                    <>
+                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                        Saving...
+                                                    </>
+                                                ) : "Save Changes"}
+                                            </Button>
+                                        </DialogFooter>
+                                    </form>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Courses */}
+                <section className="mt-10">
+                    <div className="flex items-center gap-2 mb-6">
+                        <BookOpen className="h-6 w-6 text-blue-500" />
+                        <h2 className="text-xl sm:text-2xl font-bold">
+                            My Enrolled Courses
                         </h2>
+                        <span className="text-sm text-gray-500">
+                            ({courses.length})
+                        </span>
                     </div>
 
-                    <div className="mb-2">
-                        <h2 className="font-semibold text-gray-900 dark:text-gray-100">
-                            Email:
-                            <span className="font-normal text-gray-700 dark:text-gray-300 ml-2">
-                                {user.email}
-                            </span>
-                        </h2>
-                    </div>
+                    {courses.length === 0 ? (
+                        <div className="text-center py-12 rounded-2xl bg-gray-50 dark:bg-gray-900">
+                            <BookOpen className="h-10 w-10 mx-auto mb-3 text-gray-400" />
+                            <p className="text-gray-500">
+                                You haven't enrolled in any courses yet.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                            {courses.map((course) => (
+                                <Course key={course._id} course={course} />
+                            ))}
+                        </div>
+                    )}
+                </section>
 
-                    <div className="mb-4">
-                        <h2 className="font-semibold text-gray-900 dark:text-gray-100">
-                            Role:
-                            <span className="font-normal text-gray-700 dark:text-gray-300 ml-2">
-                                {user.role}
-                            </span>
-                        </h2>
-                    </div>
-
-                    <DialogDemo
-                        key={user._id || user.id || user.email}
-                        user={user}
-                        onSave={handleProfileUpdate}
-                    />
-                </div>
             </div>
-
-            {/* Enrolled Courses Section */}
-            <div className="mt-10 border-t pt-6">
-                <h2 className="font-bold text-xl mb-4">Enrolled Courses</h2>
-
-                {enrolledCourses.length === 0 ? (
-                    <p className="text-sm text-gray-500 border rounded-lg p-5">
-                        Abhi koi course enrolled nahi hai.
-                    </p>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                        {enrolledCourses.map((course, idx) => (
-                            <Course key={idx} course={course} />
-                        ))}
-                    </div>
-                )}
-            </div>
-        </div>
+        </main>
     );
 };
 
 export default Profile;
-
-export function DialogDemo({ user, onSave }) {
-    const [open, setOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
-    const [name, setName] = useState(user?.name || '');
-    const [photoFile, setPhotoFile] = useState(null);
-
-    const handleOpenChange = (nextOpen) => {
-        setOpen(nextOpen);
-        if (nextOpen) {
-            setName(user?.name || '');
-            setPhotoFile(null);
-        }
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setIsLoading(true);
-
-        try {
-            const avatarPreview = photoFile ? URL.createObjectURL(photoFile) : user?.avatar;
-            await onSave({ name, photoFile, avatar: avatarPreview });
-            setOpen(false);
-        } catch (error) {
-            console.error('Profile update failed:', error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    return (
-        <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogTrigger asChild>
-                <Button variant="outline">Edit Profile</Button>
-            </DialogTrigger>
-
-            <DialogContent className="sm:max-w-sm">
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <DialogHeader>
-                        <DialogTitle>Edit profile</DialogTitle>
-                        <DialogDescription>
-                            Make changes to your profile here. Click save when you&apos;re done.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="name">Name</Label>
-                            <Input
-                                id="name"
-                                name="name"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                disabled={isLoading}
-                                className="col-span-3"
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="photo">Photo</Label>
-                            <Input
-                                id="photo"
-                                name="photo"
-                                type="file"
-                                accept="image/*"
-                                disabled={isLoading}
-                                onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
-                                className="col-span-3"
-                            />
-                        </div>
-                    </div>
-
-                    <DialogFooter>
-                        <DialogClose asChild>
-                            <Button type="button" variant="outline" disabled={isLoading}>
-                                Cancel
-                            </Button>
-                        </DialogClose>
-
-                        <Button type="submit" disabled={isLoading}>
-                            {isLoading ? (
-                                <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    Saving...
-                                </>
-                            ) : (
-                                'Save changes'
-                            )}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-    );
-}
