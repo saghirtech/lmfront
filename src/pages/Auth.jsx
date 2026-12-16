@@ -1,227 +1,261 @@
-import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
-import { useLoginUserMutation, useRegisterUserMutation } from '../featured/api/authApi';
-import { toast } from 'sonner';
-import { useNavigate } from 'react-router-dom';
+
+import React, { useState } from "react";
+import { Loader2, GraduationCap, BookOpen } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+
+import {
+    useLoginUserMutation,
+    useRegisterUserMutation
+} from "../featured/api/authApi";
 
 const Auth = () => {
-    const [islogin, setislogin] = useState(true);
+    const [isLogin, setIsLogin] = useState(true);
 
-    const [signupInput, setsingupInput] = useState({
+    const [signup, setSignup] = useState({
         name: "",
         email: "",
-        password: ""
+        password: "",
+        role: "student"
     });
 
-    const [loginInput, setloginInput] = useState({
+    const [login, setLogin] = useState({
         email: "",
         password: ""
     });
-
-    const [registerUser, { data: registerData, error: registerError, isLoading: registerLoading, isSuccess: registerSuccess }] =
-        useRegisterUserMutation();
-
-    const [loginUser, { data: loginData, error: logingError, isLoading: logingIsLoading, isSuccess: loginIsSuccess }] =
-        useLoginUserMutation();
 
     const navigate = useNavigate();
 
+    const [registerUser, { isLoading: registerLoading }] =
+        useRegisterUserMutation();
 
-    const changeHandler = (e, type) => {
+    const [loginUser, { isLoading: loginLoading }] =
+        useLoginUserMutation();
+
+    const loading = registerLoading || loginLoading;
+
+    const handleChange = (e, type) => {
         const { name, value } = e.target;
-        if (type === "signUp") {
-            setsingupInput({ ...signupInput, [name]: value });
+
+        if (type === "signup") {
+            setSignup({ ...signup, [name]: value });
         } else {
-            setloginInput({ ...loginInput, [name]: value });
+            setLogin({ ...login, [name]: value });
         }
     };
 
-    // Email format check karne ka function
-    const isValidEmail = (email) => {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email.trim());
+    const redirectUser = (user) => {
+        const role = user?.role;
+
+        if (role === "student") {
+            navigate("/student-dashboard", { replace: true });
+        } else if (role === "teacher" || role === "admin") {
+            navigate("/teacher-dashboard", { replace: true });
+        } else {
+            toast.error("User role not found. Please login again.");
+        }
     };
 
-    const handleFormSubmit = async (e, type) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (type === "signUp") {
-            if (!signupInput.name.trim()) {
-                return toast.error("Full Name likhna zaroori hai");
+        try {
+            let response;
+
+            if (isLogin) {
+                response = await loginUser({
+                    ...login,
+                    email: login.email.trim().toLowerCase()
+                }).unwrap();
+
+                toast.success("Login successful!");
+            } else {
+                if (signup.password.length < 6) {
+                    return toast.error(
+                        "Password must be at least 6 characters"
+                    );
+                }
+
+                response = await registerUser({
+                    ...signup,
+                    name: signup.name.trim(),
+                    email: signup.email.trim().toLowerCase()
+                }).unwrap();
+
+                toast.success("Signup successful!");
             }
-            if (!isValidEmail(signupInput.email)) {
-                return toast.error("Sahi email address likhein (e.g. name@gmail.com)");
-            }
-            if (signupInput.password.length < 6) {
-                return toast.error("Password kam az kam 6 characters ka hona chahiye");
-            }
-            await registerUser({
-                ...signupInput,
-                email: signupInput.email.trim().toLowerCase()
-            });
-        } else {
-            if (!isValidEmail(loginInput.email)) {
-                return toast.error("Sahi email address likhein");
-            }
-            if (!loginInput.password) {
-                return toast.error("Password likhein");
-            }
-            await loginUser({
-                ...loginInput,
-                email: loginInput.email.trim().toLowerCase()
-            });
+
+            const user =
+                response?.user ||
+                response?.data?.user ||
+                response?.data ||
+                response;
+
+            redirectUser(user);
+
+        } catch (error) {
+            toast.error(
+                error?.data?.message || "Something went wrong"
+            );
         }
     };
 
-    useEffect(() => {
-        if (registerSuccess && registerData) {
-            toast.success(registerData.message || "Signup successfully");
-            setsingupInput({ name: "", email: "", password: "" });
-        }
-
-        if (registerError) {
-            toast.error(registerError?.data?.message || "Signup failed");
-        }
-
-        if (logingError) {
-            toast.error(logingError?.data?.message || "Login failed");
-        }
-
-        if (loginIsSuccess && loginData) {
-            toast.success(loginData.message || "Login successfully");
-
-        }
-    }, [
-        registerSuccess,
-        loginIsSuccess,
-        loginData,
-        registerData,
-        logingError,
-        registerError
-    ]);
-
     return (
-        <div className=' flex justify-center items-center h-screen'>
-            <div className='form-container'>
-                <div className='pb-6'>
+        <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-950 px-4 py-8">
+            <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-6 sm:p-8">
+
+                <div className="text-center mb-6">
+                    <div className="mx-auto w-14 h-14 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
+                        <GraduationCap className="text-green-600" size={30} />
+                    </div>
+
+                    <h1 className="text-2xl font-bold mt-3 dark:text-white">
+                        Welcome to E-Learning
+                    </h1>
+
+                    <p className="text-sm text-gray-500 mt-1">
+                        Learn and teach with us
+                    </p>
+                </div>
+
+                <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1 mb-6">
                     <button
                         type="button"
-                        className={islogin ? 'active' : ""}
-                        onClick={() => setislogin(true)}
+                        disabled={loading}
+                        onClick={() => setIsLogin(true)}
+                        className={`w-1/2 py-2 rounded-md font-semibold transition ${isLogin
+                                ? "bg-green-600 text-white"
+                                : "text-gray-600 dark:text-gray-300"
+                            }`}
                     >
-                        login
+                        Login
                     </button>
 
                     <button
                         type="button"
-                        className={!islogin ? 'active' : ""}
-                        onClick={() => setislogin(false)}
+                        disabled={loading}
+                        onClick={() => setIsLogin(false)}
+                        className={`w-1/2 py-2 rounded-md font-semibold transition ${!isLogin
+                                ? "bg-green-600 text-white"
+                                : "text-gray-600 dark:text-gray-300"
+                            }`}
                     >
-                        signUp
+                        Sign Up
                     </button>
                 </div>
 
-                {islogin ? (
-                    <>
-                        <form className='form' onSubmit={(e) => handleFormSubmit(e, "login")}>
+                <form onSubmit={handleSubmit} className="space-y-4">
+
+                    {!isLogin && (
+                        <>
                             <input
-                                type="email"
-                                name='email'
+                                name="name"
+                                placeholder="Full Name"
+                                value={signup.name}
+                                onChange={(e) => handleChange(e, "signup")}
                                 required
-                                value={loginInput.email}
-                                onChange={(e) => changeHandler(e, "login")}
-                                placeholder='Email'
+                                className="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-green-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
                             />
 
-                            <input
-                                type="password"
-                                name='password'
-                                required
-                                value={loginInput.password}
-                                onChange={(e) => changeHandler(e, "login")}
-                                placeholder='Password'
-                            />
+                            <div>
+                                <label className="text-sm font-semibold dark:text-white">
+                                    Select Account Type
+                                </label>
 
-                            <a className='forget text-blue-600' href="#">forget password?</a>
-                            <button
-                                disabled={logingIsLoading}
-                                className='bg-green-600 text-white text-1x rounded-2xl'
-                                type='submit'
-                            >
-                                {logingIsLoading ? (
-                                    <><Loader2 className='mr-2 h-4 w-4 animate-spin' />please wait</>
-                                ) : "login"}
-                            </button>
-                        </form>
-                        <p className='flex justify-center items-center mb-6 mt-10'>
-                            Not a member?{' '}
-                            <a
-                                className='text-blue-600 font-bold'
-                                href="#"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    setislogin(false);
-                                }}
-                            >
-                                signUp Now
-                            </a>
-                        </p>
-                    </>
-                ) : (
-                    <>
-                        <form className='form' onSubmit={(e) => handleFormSubmit(e, "signUp")}>
-                            <input
-                                type="text"
-                                name='name'
-                                required
-                                value={signupInput.name}
-                                onChange={(e) => changeHandler(e, "signUp")}
-                                placeholder='Full Name'
-                            />
+                                <div className="grid grid-cols-2 gap-3 mt-2">
+                                    <button
+                                        type="button"
+                                        disabled={loading}
+                                        onClick={() =>
+                                            setSignup({
+                                                ...signup,
+                                                role: "student"
+                                            })
+                                        }
+                                        className={`p-3 rounded-lg border flex flex-col items-center gap-2 ${signup.role === "student"
+                                                ? "border-green-600 bg-green-50 dark:bg-green-950"
+                                                : "dark:border-gray-700"
+                                            }`}
+                                    >
+                                        <GraduationCap className="text-green-600" />
+                                        <span className="text-sm font-semibold dark:text-white">
+                                            Student
+                                        </span>
+                                    </button>
 
-                            <input
-                                type="email"
-                                name='email'
-                                required
-                                value={signupInput.email}
-                                onChange={(e) => changeHandler(e, "signUp")}
-                                placeholder='Email'
-                            />
+                                    <button
+                                        type="button"
+                                        disabled={loading}
+                                        onClick={() =>
+                                            setSignup({
+                                                ...signup,
+                                                role: "teacher"
+                                            })
+                                        }
+                                        className={`p-3 rounded-lg border flex flex-col items-center gap-2 ${signup.role === "teacher"
+                                                ? "border-green-600 bg-green-50 dark:bg-green-950"
+                                                : "dark:border-gray-700"
+                                            }`}
+                                    >
+                                        <BookOpen className="text-green-600" />
+                                        <span className="text-sm font-semibold dark:text-white">
+                                            Teacher
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
+                        </>
+                    )}
 
-                            <input
-                                type="password"
-                                name='password'
-                                required
-                                value={signupInput.password}
-                                onChange={(e) => changeHandler(e, "signUp")}
-                                placeholder='Password'
-                            />
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Email Address"
+                        value={isLogin ? login.email : signup.email}
+                        onChange={(e) =>
+                            handleChange(e, isLogin ? "login" : "signup")
+                        }
+                        required
+                        className="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-green-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                    />
 
-                            <button
-                                disabled={registerLoading}
-                                className='bg-green-600 text-1x text-white rounded-2xl'
-                                type='submit'
-                            >
-                                {registerLoading ? (
-                                    <><Loader2 className='mr-2 h-4 w-4 animate-spin' />please wait</>
-                                ) : "signUp"}
-                            </button>
-                        </form>
-                        <p className='flex justify-center items-center mb-6 mt-10'>
-                            If already account?{' '}
-                            <a
-                                className='text-blue-600 font-bold outline-none'
-                                href="#"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    setislogin(true);
-                                }}
-                            >
-                                login Now
-                            </a>
-                        </p>
-                    </>
-                )}
+                    <input
+                        type="password"
+                        name="password"
+                        placeholder="Password"
+                        value={isLogin ? login.password : signup.password}
+                        onChange={(e) =>
+                            handleChange(e, isLogin ? "login" : "signup")
+                        }
+                        required
+                        className="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-green-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                    />
+
+                    <button
+                        disabled={loading}
+                        type="submit"
+                        className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold p-3 rounded-lg flex justify-center items-center gap-2 transition disabled:opacity-60"
+                    >
+                        {loading ? (
+                            <Loader2 className="animate-spin" />
+                        ) : (
+                            isLogin ? "Login" : "Create Account"
+                        )}
+                    </button>
+                </form>
+
+                <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
+                    {isLogin ? "Not a member?" : "Already have an account?"}
+
+                    <button
+                        type="button"
+                        className="text-green-600 font-bold ml-2"
+                        disabled={loading}
+                        onClick={() => setIsLogin(!isLogin)}
+                    >
+                        {isLogin ? "Sign Up" : "Login"}
+                    </button>
+                </p>
             </div>
         </div>
     );

@@ -1,7 +1,7 @@
 
-import { School } from 'lucide-react';
-import DarkMode from '@/DarkMode';
-import React from 'react';
+import { School, PlusCircle, LayoutDashboard } from "lucide-react";
+import DarkMode from "@/DarkMode";
+import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useSelector } from "react-redux";
@@ -13,16 +13,16 @@ import {
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuTrigger,
-} from './ui/dropdown-menu';
+} from "./ui/dropdown-menu";
 
-import { Button } from './ui/button';
+import { Button } from "./ui/button";
 
 import {
     Avatar,
-    AvatarBadge,
     AvatarFallback,
     AvatarImage,
-} from './ui/avatar';
+    AvatarBadge,
+} from "./ui/avatar";
 
 import {
     Sheet,
@@ -32,78 +32,95 @@ import {
     SheetHeader,
     SheetTitle,
     SheetTrigger,
-} from './ui/sheet';
+} from "./ui/sheet";
 
-import { useLogoutUserMutation } from '@/featured/api/authApi';
+import { useLogoutUserMutation } from "@/featured/api/authApi";
 
 const MobileNavbar = ({ handleLogout, isLoading, user }) => {
-    const role = "instructor";
+    const canCreateCourse = ["admin", "teacher"].includes(user?.role);
 
     return (
         <div className="flex md:hidden justify-between items-center h-full">
-            <div className="flex items-center gap-2">
+            <Link to="/" className="flex items-center gap-2">
                 <School size={26} />
                 <span className="font-extrabold text-xl">E-Learning</span>
-            </div>
+            </Link>
 
             <div className="flex items-center gap-3">
                 <DarkMode />
 
-                <Sheet>
-                    <SheetTrigger
-                        render={
-                            <button
-                                type="button"
-                                aria-label="Open profile sheet"
-                                className="rounded-full outline-none cursor-pointer"
-                            >
-                                <Avatar>
-                                    <AvatarImage src={user?.photoUrl || "https://github.com/shadcn.png"} />
-                                    <AvatarFallback>
-                                        {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                                    </AvatarFallback>
-                                    <AvatarBadge className="bg-green-600 dark:bg-green-800" />
-                                </Avatar>
-                            </button>
-                        }
-                    />
-
-                    <SheetContent>
-                        <SheetHeader>
-                            <SheetTitle>E-learning</SheetTitle>
-                            <SheetDescription>
-                                Welcome to E-learning.
-                            </SheetDescription>
-                        </SheetHeader>
-
-                        <div className="grid flex-1 auto-rows-min px-4">
-                            <nav className='grid gap-3'>
-                                <span>
-                                    <Link to="/my-learning">My learning</Link>
-                                </span>
-
-                                <span>
-                                    <Link to="/profile">Edit profile</Link>
-                                </span>
-
-                                <Button
-                                    variant="ghost"
-                                    className="justify-start px-0"
-                                    onClick={handleLogout}
-                                    disabled={isLoading}
+                {user && (
+                    <Sheet>
+                        <SheetTrigger
+                            render={
+                                <button
+                                    type="button"
+                                    aria-label="Open profile sheet"
+                                    className="rounded-full outline-none cursor-pointer"
                                 >
-                                    {isLoading ? "Logging out..." : "Log out"}
-                                </Button>
-                            </nav>
+                                    <Avatar>
+                                        <AvatarImage src={user?.photoUrl || ""} />
+                                        <AvatarFallback>
+                                            {user?.name?.charAt(0)?.toUpperCase() || "U"}
+                                        </AvatarFallback>
+                                        <AvatarBadge className="bg-green-600" />
+                                    </Avatar>
+                                </button>
+                            }
+                        />
 
-                            {role === "instructor" && (
-                                <SheetFooter>
-                                    <Button type="button">Dashboard</Button>
-                                </SheetFooter>
-                            )}
-                        </div>
-                    </SheetContent>
-                </Sheet>
+                        <SheetContent>
+                            <SheetHeader>
+                                <SheetTitle>E-Learning</SheetTitle>
+                                <SheetDescription>
+                                    Welcome, {user?.name}
+                                </SheetDescription>
+                            </SheetHeader>
+
+                            <div className="px-4 py-4">
+                                <nav className="grid gap-4">
+                                    <Link to="/my-learning">My Learning</Link>
+                                    <Link to="/profile">Edit Profile</Link>
+
+                                    {canCreateCourse && (
+                                        <>
+                                            <Link
+                                                to="/create-course"
+                                                className="flex items-center gap-2 text-blue-600 font-semibold"
+                                            >
+                                                <PlusCircle size={18} />
+                                                Create Course
+                                            </Link>
+
+                                            <Link
+                                                to="/teacher-dashboard"
+                                                className="flex items-center gap-2 font-semibold"
+                                            >
+                                                <LayoutDashboard size={18} />
+                                                Teacher Dashboard
+                                            </Link>
+                                        </>
+                                    )}
+
+                                    <Button
+                                        variant="ghost"
+                                        className="justify-start px-0"
+                                        onClick={handleLogout}
+                                        disabled={isLoading}
+                                    >
+                                        {isLoading ? "Logging out..." : "Log out"}
+                                    </Button>
+                                </nav>
+                            </div>
+                        </SheetContent>
+                    </Sheet>
+                )}
+
+                {!user && (
+                    <Button size="sm" onClick={() => window.location.assign("/auth")}>
+                        Login
+                    </Button>
+                )}
             </div>
         </div>
     );
@@ -113,15 +130,15 @@ const Navbar = () => {
     const navigate = useNavigate();
     const user = useSelector((state) => state.auth.user);
 
+    const canCreateCourse = ["admin", "teacher"].includes(user?.role);
+
     const [logoutUser, { isLoading }] = useLogoutUserMutation();
 
     const handleLogout = async () => {
         try {
             await logoutUser().unwrap();
-
             toast.success("Logged out successfully");
             navigate("/auth", { replace: true });
-
         } catch (error) {
             console.error("Logout error:", error);
             toast.error(error?.data?.message || "Logout failed");
@@ -129,67 +146,96 @@ const Navbar = () => {
     };
 
     return (
-        <header className="h-16 dark:bg-[#0A0A0A] bg-white border-b dark:border-b-gray-800 border-b-gray-200 fixed top-0 left-0 right-0 duration-300 z-10 px-4">
+        <header className="h-16 bg-white dark:bg-[#0A0A0A] border-b dark:border-gray-800 border-gray-200 fixed top-0 left-0 right-0 z-50 px-4">
 
-            {/* Desktop */}
-            <div className="max-w-7xl mx-auto hidden md:flex justify-between items-center gap-10 h-full">
-                <div className="flex items-center gap-2">
+            {/* Desktop Navbar */}
+            <div className="max-w-7xl mx-auto hidden md:flex justify-between items-center h-full">
+
+                <Link to="/" className="flex items-center gap-2">
                     <School size={30} />
-                    <h1 className="hidden md:block font-extrabold text-2xl">
+                    <h1 className="font-extrabold text-2xl">
                         E-Learning
                     </h1>
-                </div>
+                </Link>
 
-                <div className="flex items-center gap-8">
+                <div className="flex items-center gap-4">
                     {user ? (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger className="outline-none cursor-pointer">
-                                <Avatar>
-                                    <AvatarImage src={user.photoUrl || "https://github.com/shadcn.png"} />
-                                    <AvatarFallback>
-                                        {user.name?.charAt(0)?.toUpperCase() || "U"}
-                                    </AvatarFallback>
-                                    <AvatarBadge className="bg-green-600 dark:bg-green-800" />
-                                </Avatar>
-                            </DropdownMenuTrigger>
+                        <>
+                            {canCreateCourse && (
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => navigate("/teacher-dashboard")}
+                                        className="gap-2"
+                                    >
+                                        <LayoutDashboard size={18} />
+                                        Dashboard
+                                    </Button>
 
-                            <DropdownMenuContent className="w-40" align="end">
-                                <DropdownMenuGroup>
-                                    <DropdownMenuLabel>
-                                        My Account
-                                    </DropdownMenuLabel>
+                                    <Button
+                                        onClick={() => navigate("/create-course")}
+                                        className="gap-2"
+                                    >
+                                        <PlusCircle size={18} />
+                                        Create Course
+                                    </Button>
+                                </>
+                            )}
 
-                                    <DropdownMenuItem asChild>
-                                        <Link to="/my-learning">My learning</Link>
-                                    </DropdownMenuItem>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger className="outline-none cursor-pointer">
+                                    <Avatar>
+                                        <AvatarImage src={user.photoUrl || ""} />
+                                        <AvatarFallback>
+                                            {user.name?.charAt(0)?.toUpperCase() || "U"}
+                                        </AvatarFallback>
+                                        <AvatarBadge className="bg-green-600" />
+                                    </Avatar>
+                                </DropdownMenuTrigger>
 
-                                    <DropdownMenuItem asChild>
-                                        <Link to="/profile">Edit Profile</Link>
-                                    </DropdownMenuItem>
-                                </DropdownMenuGroup>
+                                <DropdownMenuContent className="w-48" align="end">
+                                    <DropdownMenuGroup>
+                                        <DropdownMenuLabel>
+                                            My Account
+                                        </DropdownMenuLabel>
 
-                                <DropdownMenuGroup>
+                                        <DropdownMenuItem asChild>
+                                            <Link to="/my-learning">My Learning</Link>
+                                        </DropdownMenuItem>
+
+                                        <DropdownMenuItem asChild>
+                                            <Link to="/profile">Edit Profile</Link>
+                                        </DropdownMenuItem>
+
+                                        {canCreateCourse && (
+                                            <>
+                                                <DropdownMenuItem asChild>
+                                                    <Link to="/teacher-dashboard">
+                                                        Dashboard
+                                                    </Link>
+                                                </DropdownMenuItem>
+
+                                                <DropdownMenuItem asChild>
+                                                    <Link to="/create-course">
+                                                        Create Course
+                                                    </Link>
+                                                </DropdownMenuItem>
+                                            </>
+                                        )}
+                                    </DropdownMenuGroup>
+
                                     <DropdownMenuItem
                                         onSelect={handleLogout}
                                         disabled={isLoading}
                                     >
                                         {isLoading ? "Logging out..." : "Log out"}
                                     </DropdownMenuItem>
-
-                                    <DropdownMenuItem>
-                                        Dashboard
-                                    </DropdownMenuItem>
-                                </DropdownMenuGroup>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </>
                     ) : (
-                        <div className="flex items-center gap-4">
-                            <Button
-                                variant="outline"
-                                onClick={() => navigate("/auth")}
-                            >
-                                Login
-                            </Button>
+                        <div className="flex items-center gap-3">
+
 
                             <Button onClick={() => navigate("/auth")}>
                                 Sign Up
@@ -201,7 +247,7 @@ const Navbar = () => {
                 </div>
             </div>
 
-            {/* Mobile */}
+            {/* Mobile Navbar */}
             <MobileNavbar
                 user={user}
                 handleLogout={handleLogout}
